@@ -1,9 +1,10 @@
-import * as UserController from "../controllers/UserController.js";
 import express from "express";
+import * as AuthController from "../../adapter_layer/controllers/authController.js";
 
-const userRoutes = express.Router();
+const router = express.Router();
 
-userRoutes.post('/register', UserController.register);
-userRoutes.post('/login', UserController.login);
+// Backward-compatible aliases that still use the adapter flow.
+router.post("/register", AuthController.register);
+router.post("/login", AuthController.login);
 
-export default userRoutes;
+export default router;

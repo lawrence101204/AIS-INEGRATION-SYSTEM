@@ -1,43 +1,54 @@
-import connect from "../../config/db.js";
-import * as UserModel from "../models/UserModel.js"
+import * as AuthService from "../../adapter_layer/services/authService.js";
 
-export const register = async (req, res, next) =>{
-    const {name, birthdate, address, program, studentStatus, email, password} = req.body;
-    
-    //get Connection
-    try{
-        const userProfile ={name, birthdate, address, program, studentStatus};
-        const user = await UserModel.createUser(userProfile, email, password,);
-        conn.release();
-        res.status(201).json({
-            success: true,
-            message: [
-                {result: "A new account has been created!"}
-            ]
-        });
-    }catch(e){
-        conn.release();
-        next(e);
+export const register = async (req, res, next) => {
+  try {
+    const body = req.body ?? {};
+
+    if (!body.name && !(body.firstName || body.firstname)) {
+      return res.status(400).json({
+        success: false,
+        message: "Name is required.",
+      });
     }
-}
 
-export const login = async (req, res, next) =>{
-    const {email, password} = req.body;
-
-    //get Connection
-    const conn = await connect();
-    try{
-        const token = await UserModel.login(email, password, conn);
-        conn.release();
-        res.status(200).json({
-            success: true,
-            message: [
-                {result: "Login successful!"},
-                token
-            ]
-        });
-    }catch(e){
-        conn.release();
-        next(e);
+    if (!body.email || !body.password) {
+      return res.status(400).json({
+        success: false,
+        message: "Email and Password are required.",
+      });
     }
-}
+
+    const result = await AuthService.registerUser(body);
+
+    return res.status(201).json({
+      success: true,
+      message: [{ result: "A new account has been created!" }],
+      user: result.user,
+      legacySync: result.legacySync,
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const login = async (req, res, next) => {
+  try {
+    const body = req.body ?? {};
+
+    if (!body.email || !body.password) {
+      return res.status(400).json({
+        success: false,
+        message: "Email and Password are required.",
+      });
+    }
+
+    const { token } = await AuthService.loginUser(body);
+
+    return res.status(200).json({
+      success: true,
+      message: [{ result: "Login successful!" }, { token }],
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
