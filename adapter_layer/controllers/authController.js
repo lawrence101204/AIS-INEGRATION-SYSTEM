@@ -1,61 +1,57 @@
-import * as AuthService from "../services/authService.js";
+import * as AuthService from '../services/authService.js';
 
-export const register = async (req, res, next) => {
-  try {
-    const body = req.body ?? {};
+export const registerStudent = async (req, res) => {
+    try {
+        const { firstName, lastname, lastName, dob, course, major, address, status } = req.body;
+        const studentProfile = {
+            firstName,
+            lastName: lastName || lastname,
+            dob,
+            course,
+            major,
+            address,
+            status
+        };
 
-    if (!body.name && !(body.firstName || body.firstname)) {
-      return res.status(400).json({
-        success: false,
-        message: "Name is required.",
-      });
+        const result = await AuthService.registerStudent(studentProfile);
+        res.status(201).json({
+            success: true,
+            message: 'Student registered successfully through the adapter layer.',
+            data: {
+                legacyStudentId: AuthService.getLegacyStudentId(result),
+                legacyStudent: result,
+                portalProfile: AuthService.toPortalProfile(result)
+            },
+        });
+    } catch (error) {
+        res.status(400).json({
+            success: false,
+            message: error.message,
+        });
     }
-
-    if (!body.email || !body.password) {
-      return res.status(400).json({
-        success: false,
-        message: "Email and Password are required.",
-      });
-    }
-
-    const result = await AuthService.registerUser(body);
-
-    return res.status(201).json({
-      success: true,
-      message: [{ result: "A new account has been created!" }],
-      user: result.user,
-      legacySync: {
-        success: result.legacySync.success,
-        result: {
-          ...(result.legacySync.result || {}),
-          status: result.legacySync.payload?.status ?? null,
-        },
-        error: result.legacySync.error,
-      },
-    });
-  } catch (error) {
-    return next(error);
-  }
 };
 
-export const login = async (req, res, next) => {
-  try {
-    const body = req.body ?? {};
+export const fetchStudentProfile = async (req, res) => {
+    try {
+        const { legacyStudentId } = req.params;
+        const profile = await AuthService.fetchStudentProfile(legacyStudentId);
 
-    if (!body.email || !body.password) {
-      return res.status(400).json({
-        success: false,
-        message: "Email and Password are required.",
-      });
+        res.status(200).json({
+            success: true,
+            message: 'Student profile fetched from legacy system and converted for the student portal.',
+            data: profile,
+        });
+    } catch (error) {
+        res.status(400).json({
+            success: false,
+            message: error.message,
+        });
     }
+};
 
-    const { token } = await AuthService.loginUser(body);
-
-    return res.status(200).json({
-      success: true,
-      message: [{ result: "Login successful!" }, { token }],
+export const loginStudent = async (req, res) => {
+    res.status(200).json({
+        success: true,
+        message: 'Adapter layer does not handle credential login. Use the auth system login instead.',
     });
-  } catch (error) {
-    return next(error);
-  }
 };
